@@ -2,7 +2,10 @@
 # Install a stand-in release into temporary home directories and check PATH.
 set -eu
 root=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
+# macOS supplies a trailing slash in TMPDIR. Match the installer's absolute
+# path before building expected PATH entries, including inherited ones.
 work=$(mktemp -d "${TMPDIR:-/tmp}/latentcolor-install-test.XXXXXX")
+work=$(CDPATH= cd "$work" && pwd)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 fail() { echo "FAIL: $*" >&2; exit 1; }
 base=/usr/bin:/bin:/usr/sbin:/sbin
