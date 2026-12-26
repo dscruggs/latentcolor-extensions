@@ -42,51 +42,63 @@ actual=$(cd "$tmp" && $checksum "$archive" | awk '{print $1}')
 tar -xzf "$tmp/$archive" -C "$tmp"
 [ -f "$tmp/latentcolor" ] || { echo 'Archive has no latentcolor executable.' >&2; exit 1; }
 mkdir -p "$destination"
-destination=$(cd "$destination" && pwd)
+destination=$(CDPATH= cd "$destination" && pwd)
 install -m 755 "$tmp/latentcolor" "$destination/latentcolor"
-echo "Installed $destination/latentcolor"
+binary="$destination/latentcolor"
+printf 'Installed %s\n' "$binary"
+"$binary" version --json
 
-# Choose the file that the user's shell reads in a new terminal.
-profile=''
-line="export PATH=\"$destination:\$PATH\""
-case "${SHELL:-}" in
-  */zsh) profile="${ZDOTDIR:-$HOME}/.zshrc" ;;
-  */bash)
-    profile="$HOME/.bashrc"
-    # Terminals on macOS start login shells, which skip .bashrc.
-    if [ "$os" = darwin ]; then
-      profile="$HOME/.bash_profile"
-      for candidate in .bash_profile .bash_login .profile; do
-        if [ -f "$HOME/$candidate" ]; then profile="$HOME/$candidate"; break; fi
-      done
-    fi
-    ;;
-  */fish)
-    profile="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/latentcolor.fish"
-    line="fish_add_path \"$destination\""
-    ;;
-esac
-# These characters would change meaning inside the quoted line.
-case "$destination" in *[\"\$\`\\:]*) profile='' ;; esac
+resolved=$(command -v latentcolor || :)
+if [ "$resolved" = "$binary" ]; then exit 0; fi
+if [ -n "$resolved" ]; then
+  printf 'This shell finds %s first. Use %s for this installation.\n' "$resolved" "$binary"
+fi
+# Do not interpolate shell syntax or PATH separators into startup files.
+case "$destination" in *[\"\$\`\\:]*|*'
+'*) modify_path=no ;; esac
+case "${SHELL:-}" in */bash|*/zsh|*/fish) ;; *) modify_path=no ;; esac
+if [ "$modify_path" = no ]; then
+  printf 'Add %s to PATH before other copies of latentcolor.\n' "$destination"
+  exit 0
+fi
+
+# Keep the directory first even if a login file or a parent shell already
+# included it later. Remove its previous position before prepending it.
+marker="# latentcolor: $destination"
+setup='_latentcolor_bin="'"$destination"'"
+_latentcolor_path=":$PATH:"
+while [ "${_latentcolor_path#*":$_latentcolor_bin:"}" != "$_latentcolor_path" ]; do
+  _latentcolor_path="${_latentcolor_path%%":$_latentcolor_bin:"*}:${_latentcolor_path#*":$_latentcolor_bin:"}"
+done
+export PATH="$_latentcolor_bin${_latentcolor_path%:}"
+unset _latentcolor_path _latentcolor_bin'
 
 add_to_profile() {
-  mkdir -p "$(dirname "$profile")" 2>/dev/null &&
-    { printf '\n# latentcolor\n%s\n' "$line" >> "$profile"; } 2>/dev/null
+  if grep -qxF "$marker" "$1" 2>/dev/null; then
+    printf '%s already configures PATH.\n' "$1"
+  elif mkdir -p "$(dirname "$1")" 2>/dev/null &&
+    { printf '\n%s\n%s\n' "$marker" "$setup" >> "$1"; } 2>/dev/null; then
+    printf 'Added %s to PATH in %s\n' "$destination" "$1"
+  else
+    printf 'Could not update %s. Add %s to PATH manually.\n' "$1" "$destination"
+  fi
 }
 
-case ":$PATH:" in
-  *":$destination:"*) echo 'Run: latentcolor version --json' ;;
-  *)
-    if [ "$modify_path" = no ] || [ -z "$profile" ]; then
-      echo "Add $destination to PATH, then run: latentcolor version --json"
-    elif grep -qxF "$line" "$profile" 2>/dev/null; then
-      echo "$profile already adds it to PATH. Open a new terminal and run: latentcolor version --json"
-    elif add_to_profile; then
-      echo "Added $destination to PATH in $profile"
-      echo 'Open a new terminal and run: latentcolor version --json'
-      echo 'Restart any agent app that is already open.'
-    else
-      echo "Could not update $profile. Add $destination to PATH, then run: latentcolor version --json"
-    fi
+case "$SHELL" in
+  */zsh) add_to_profile "${ZDOTDIR:-$HOME}/.zshrc" ;;
+  */bash)
+    # Bash reads only the first existing login file. A new .bash_profile
+    # would hide an existing .profile. Non-login terminals read .bashrc.
+    profile="$HOME/.bash_profile"
+    for candidate in .bash_profile .bash_login .profile; do
+      if [ -f "$HOME/$candidate" ]; then profile="$HOME/$candidate"; break; fi
+    done
+    add_to_profile "$profile"
+    add_to_profile "$HOME/.bashrc"
+    ;;
+  */fish)
+    setup="fish_add_path --path --move \"$destination\""
+    add_to_profile "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/latentcolor.fish"
     ;;
 esac
+echo 'Open a new terminal and restart any agent app that is already open.'

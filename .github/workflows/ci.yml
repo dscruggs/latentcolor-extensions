@@ -68,12 +68,26 @@ jobs:
           $key.SetValue('Path', '%USERPROFILE%\keep;C:\keep', 'ExpandString')
           $directory = Join-Path $env:LOCALAPPDATA 'Programs\latentcolor'
 
+          $old = Join-Path $env:RUNNER_TEMP 'old-cli'
+          New-Item -ItemType Directory -Path $old | Out-Null
+          Set-Content (Join-Path $old 'latentcolor.cmd') '@exit /b 99' -Encoding Ascii
+          $before = "$old;$directory;$env:Path"
+          $env:Path = $before
           ./install.ps1 -NoModifyPath
+          if ($env:Path -ne $before) { throw 'Opt-out changed the process PATH.' }
           if ((Read-UserPath) -ne '%USERPROFILE%\keep;C:\keep') { throw 'Opt-out changed PATH.' }
 
           Get-Content -Raw ./install.ps1 | Invoke-Expression
+          if ((Read-UserPath) -ne "$directory;%USERPROFILE%\keep;C:\keep") { throw 'Missing PATH entry.' }
+
+          # An existing entry may be unexpanded and come after an older CLI.
+          $entry = '%LOCALAPPDATA%\Programs\latentcolor'
+          $key.SetValue('Path', "$old;$entry;%USERPROFILE%\keep;C:\keep", 'ExpandString')
           Get-Content -Raw ./install.ps1 | Invoke-Expression
-          $expected = "$directory;%USERPROFILE%\keep;C:\keep"
+          Get-Content -Raw ./install.ps1 | Invoke-Expression
+          if ((Get-Command latentcolor).Path -ne (Join-Path $directory 'latentcolor.exe')) { throw 'Old CLI still wins.' }
+          if (($env:Path -split ';' -eq $directory).Count -ne 1) { throw 'Duplicate process PATH entry.' }
+          $expected = "$entry;$old;%USERPROFILE%\keep;C:\keep"
           if ((Read-UserPath) -ne $expected) { throw "Unexpected PATH: $(Read-UserPath)" }
           if ($key.GetValueKind('Path') -ne 'ExpandString') { throw 'PATH changed type.' }
           latentcolor version --json
