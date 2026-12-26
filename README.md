@@ -39,9 +39,8 @@ Paste this into a local session with your preferred agent.
 Install the Latentcolor photo-editing plugin from
 https://github.com/dscruggs/latentcolor-extensions.
 
-If the Latentcolor CLI is missing or lacks `skill show`, install or update it
-using the repository’s official installation guide. Verify the installed
-copy with `latentcolor version --json` and `latentcolor skill show`.
+If the Latentcolor CLI is missing, install it using the official
+installation guide in the repository.
 ```
 
 ### Install manually
@@ -54,7 +53,7 @@ copy with `latentcolor version --json` and `latentcolor skill show`.
 
 ## CLI
 
-The plugins read the editing guide from your installed CLI at the start of each task. Run `latentcolor skill show` to read it yourself. This works offline without starting an editor. Updating the CLI updates the guide for all three plugins.
+Run `latentcolor skill show` to read the editing guide your agent uses.
 
 Editing commands communicate with a local browser session through an authenticated connection bound to `localhost`.
 
