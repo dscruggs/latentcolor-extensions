@@ -10,7 +10,7 @@
 
 [Latentcolor](https://latentcolor.com) is a professional photo editor that
 runs locally in your browser. This repository distributes the `latentcolor`
-CLI and the shared plugin for Codex, Claude Code, and Cursor.
+CLI and the shared plugin for Antigravity, Codex, Claude Code, and Cursor.
 
 ## Quick start
 

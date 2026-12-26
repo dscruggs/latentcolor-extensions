@@ -53,6 +53,28 @@ for (const client of ['claude', 'codex', 'cursor']) {
 assert.equal(manifests.claude.documentationUrl, installation);
 assert.equal(manifests.codex.version, manifests.claude.version);
 assert.equal(manifests.cursor.version, manifests.claude.version);
+
+// Antigravity installs the repository and resolves paths from its root.
+const manifest = JSON.parse(await readFile(resolve(root, '.antigravity-plugin/plugin.json'), 'utf8'));
+const plugin = JSON.parse(await readFile(resolve(pluginRoot, '.cursor-plugin/plugin.json'), 'utf8'));
+if (
+  manifest.name !== plugin.name ||
+  manifest.version !== plugin.version ||
+  !manifest.displayName ||
+  !manifest.description ||
+  !manifest.author?.name ||
+  !Array.isArray(manifest.suggestedPrompts) ||
+  manifest.suggestedPrompts.length < 1 ||
+  manifest.suggestedPrompts.length > 3 ||
+  resolve(root, manifest.logo) !== resolve(pluginRoot, plugin.logo) ||
+  !Array.isArray(manifest.skills) ||
+  manifest.skills.length !== 1 ||
+  resolve(root, manifest.skills[0]) !== resolve(pluginRoot, 'skills')
+) {
+  throw new Error('The Antigravity manifest must describe the shared Latentcolor plugin.');
+}
+await readFile(resolve(root, manifest.logo));
+
 for (const path of ['README.md', 'docs/install.md', 'plugins/latentcolor/README.md']) {
   const markdown = await readFile(resolve(root, path), 'utf8');
   assert.ok(markdown.includes(`](${installation})`), `${path} must link to the installation guide.`);
