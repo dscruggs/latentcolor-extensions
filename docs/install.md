@@ -1,7 +1,7 @@
 # Install the latentcolor CLI
 
-The `latentcolor` CLI is a standalone executable. It needs no Node.js, Python
-or package manager. Editing requires a WebGPU-capable desktop browser.
+The `latentcolor` CLI lets you open, edit, and export local photos from
+your terminal. Editing requires a WebGPU-capable desktop browser.
 
 ## Latest version
 
@@ -38,11 +38,6 @@ default install directory, check the installed copy directly.
 ```powershell
 & "$env:LOCALAPPDATA\Programs\latentcolor\latentcolor.exe" version --json
 ```
-
-The marketplace plugins require `latentcolor skill show`. Check that
-`latentcolor --help` lists it, then run it to read the installed guide.
-If the installed copy lacks this command, rerun the latest installer above.
-Use the printed path if your shell still finds an older version.
 
 To leave `PATH` alone, set `LATENTCOLOR_NO_MODIFY_PATH=1` or pass
 `--no-modify-path` (`-NoModifyPath` in PowerShell) to a downloaded installer.
