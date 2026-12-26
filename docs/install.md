@@ -15,8 +15,16 @@ irm https://raw.githubusercontent.com/dscruggs/latentcolor-extensions/main/insta
 ```
 
 The Unix default is `$HOME/.local/bin`; Windows uses
-`%LOCALAPPDATA%\\Programs\\latentcolor`. Add the install directory to your user
-`PATH` if your shell cannot find `latentcolor`.
+`%LOCALAPPDATA%\Programs\latentcolor`.
+
+The installer adds that directory to your `PATH` if it is not already there. On
+macOS and Linux it adds one line to your zsh, bash or fish startup file and
+prints the file it changed. On Windows it updates your user `PATH`. Open a new
+terminal and restart any agent app that was already open. For another shell, add
+the directory to `PATH` yourself.
+
+To leave `PATH` alone, set `LATENTCOLOR_NO_MODIFY_PATH=1` or pass
+`--no-modify-path` (`-NoModifyPath` in PowerShell) to a downloaded installer.
 
 ## Pinned version and direct archives
 

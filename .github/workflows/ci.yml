@@ -37,3 +37,44 @@ jobs:
           [void][System.Management.Automation.Language.Parser]::ParseFile(
             (Join-Path $PWD 'install.ps1'), [ref]$tokens, [ref]$parseErrors)
           if ($parseErrors.Count -gt 0) { throw ($parseErrors -join [Environment]::NewLine) }
+
+  installers:
+    name: Installer PATH (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install and open a new shell
+        if: runner.os != 'Windows'
+        run: sh scripts/test-install.sh
+
+      # Windows PowerShell is what a new Windows computer provides.
+      - name: Install and read the saved PATH
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Read-UserPath {
+            $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+            [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          }
+          $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+          $key.SetValue('Path', '%USERPROFILE%\keep;C:\keep', 'ExpandString')
+          $directory = Join-Path $env:LOCALAPPDATA 'Programs\latentcolor'
+
+          ./install.ps1 -NoModifyPath
+          if ((Read-UserPath) -ne '%USERPROFILE%\keep;C:\keep') { throw 'Opt-out changed PATH.' }
+
+          Get-Content -Raw ./install.ps1 | Invoke-Expression
+          Get-Content -Raw ./install.ps1 | Invoke-Expression
+          $expected = "$directory;%USERPROFILE%\keep;C:\keep"
+          if ((Read-UserPath) -ne $expected) { throw "Unexpected PATH: $(Read-UserPath)" }
+          if ($key.GetValueKind('Path') -ne 'ExpandString') { throw 'PATH changed type.' }
+          latentcolor version --json
+          if ($LASTEXITCODE -ne 0) { throw 'latentcolor did not run.' }
