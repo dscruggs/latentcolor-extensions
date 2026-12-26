@@ -1,4 +1,4 @@
-import { access, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +24,10 @@ for (const path of marketplaces) {
       throw new Error(`${path} has an invalid plugin entry.`);
     }
     const pluginPath = resolve(root, pluginSource.replace(/^\.\//, ''));
-    await access(pluginPath);
+    const skill = await readFile(resolve(pluginPath, 'skills/latentcolor/SKILL.md'), 'utf8');
+    if (!skill.includes('`latentcolor skill show`') || !skill.includes('/blob/main/docs/install.md')) {
+      throw new Error(`${path} must provide the CLI guide command and installation link.`);
+    }
   }
 }
 const shell = await readFile(resolve(root, 'install.sh'), 'utf8');

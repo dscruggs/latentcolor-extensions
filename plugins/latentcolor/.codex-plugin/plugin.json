@@ -1,7 +1,7 @@
 {
   "name": "latentcolor",
-  "version": "0.1.5",
-  "description": "Latentcolor is a professional photo editor that runs locally in your browser. The plugin lets your agent use the Latentcolor CLI to open photos, apply the edits you describe, and export the result. Review and fine-tune the edits in the same browser session. Requires a WebGPU-capable desktop browser.",
+  "version": "0.1.6",
+  "description": "Edit local photos with Latentcolor and export the result. Work in a private session or review edits together in your browser. Requires a WebGPU-capable desktop browser and a Latentcolor CLI that supports “skill show”.",
   "author": {
     "name": "latentcolor"
   },
@@ -18,7 +18,7 @@
   "interface": {
     "displayName": "latentcolor",
     "shortDescription": "Pro photo editing for agents",
-    "longDescription": "Latentcolor is a professional photo editor that runs locally in your browser. The plugin lets your agent use the Latentcolor CLI to open photos, apply the edits you describe, and export the result. Review and fine-tune the edits in the same browser session. Requires a WebGPU-capable desktop browser.",
+    "longDescription": "Edit local photos with Latentcolor and export the result. Work in a private session or review edits together in your browser. Requires a WebGPU-capable desktop browser and a Latentcolor CLI that supports “skill show”.",
     "developerName": "latentcolor",
     "category": "Creativity",
     "capabilities": [],

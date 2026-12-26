@@ -27,7 +27,7 @@ For example:
 
 > Make this photo look better with latentcolor.
 
-The agent opens `latentcolor` in your browser, where you can see the image and the result of each edit.
+The CLI uses a private editor by default. To see each edit, ask the agent to open the photo in a visible Latentcolor workspace.
 
 ## Install
 
@@ -39,8 +39,9 @@ Paste this into a local session with your preferred agent.
 Install the Latentcolor photo-editing plugin from
 https://github.com/dscruggs/latentcolor-extensions.
 
-If the Latentcolor CLI is missing, install it using the repository’s
-official installation guide and verify it with `latentcolor version --json`.
+If the Latentcolor CLI is missing or lacks `skill show`, install or update it
+using the repository’s official installation guide. Verify the installed
+copy with `latentcolor version --json` and `latentcolor skill show`.
 ```
 
 ### Install manually
@@ -53,9 +54,11 @@ official installation guide and verify it with `latentcolor version --json`.
 
 ## CLI
 
-The `latentcolor` command starts a local process, opens the editor in your browser, and communicates with that browser session through an authenticated connection bound to `localhost`.
+The plugins read the editing guide from your installed CLI at the start of each task. Run `latentcolor skill show` to read it yourself. This works offline without starting an editor. Updating the CLI updates the guide for all three plugins.
 
-It reads image files from the paths you provide and writes exports to the paths you provide. The browser editor owns the document, edit history, rendering, and export.
+Editing commands communicate with a local browser session through an authenticated connection bound to `localhost`.
+
+The CLI reads images and writes exports at the paths you provide. The browser editor owns the document, edit history, rendering, and export.
 
 When an agent uses the CLI, the agent provider handles the prompt, file paths, and command output included in that agent's context under its own privacy settings.
 
