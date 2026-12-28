@@ -67,6 +67,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          Set-StrictMode -Version Latest
           function Read-UserPath {
             $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
             [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
@@ -75,17 +76,37 @@ jobs:
           $key.SetValue('Path', '%USERPROFILE%\keep;C:\keep', 'ExpandString')
           $directory = Join-Path $env:LOCALAPPDATA 'Programs\latentcolor'
 
-          $old = Join-Path $env:RUNNER_TEMP 'old-cli'
-          New-Item -ItemType Directory -Path $old | Out-Null
-          Set-Content (Join-Path $old 'latentcolor.cmd') '@exit /b 99' -Encoding Ascii
-          $before = "$old;$directory;$env:Path"
-          $env:Path = $before
-          ./install.ps1 -NoModifyPath
+          # A first install with PATH changes disabled has no command to resolve.
+          $before = $env:Path
+          $messages = ./install.ps1 -NoModifyPath
+          if (-not ($messages -match 'does not resolve')) { throw 'Missing opt-out warning.' }
           if ($env:Path -ne $before) { throw 'Opt-out changed the process PATH.' }
           if ((Read-UserPath) -ne '%USERPROFILE%\keep;C:\keep') { throw 'Opt-out changed PATH.' }
 
+          $old = Join-Path $env:RUNNER_TEMP 'old-cli'
+          New-Item -ItemType Directory -Path $old | Out-Null
+          Set-Content (Join-Path $old 'latentcolor.cmd') '@exit /b 99' -Encoding Ascii
+          $env:Path = "$old;$directory;$env:Path"
           Get-Content -Raw ./install.ps1 | Invoke-Expression
           if ((Read-UserPath) -ne "$directory;%USERPROFILE%\keep;C:\keep") { throw 'Missing PATH entry.' }
+
+          # Simulate a system-wide copy without modifying the machine registry.
+          $before = $env:Path
+          $exe = Join-Path $directory 'latentcolor.exe'
+          $warning = Write-LatentcolorPathWarnings $exe $old
+          if (-not $warning.Contains("$old\latentcolor.cmd")) { throw 'Missing system PATH warning.' }
+          $scriptPath = Join-Path $env:RUNNER_TEMP 'latentcolor.ps1'
+          Set-Content -LiteralPath $scriptPath -Value "throw 'Script should never run.'"
+          $warning = Write-LatentcolorPathWarnings $exe $env:RUNNER_TEMP
+          if (-not $warning.Contains($scriptPath)) { throw 'Missed a system PATH script.' }
+          if ($env:Path -ne $before) { throw 'System lookup changed the process PATH.' }
+          if (Write-LatentcolorPathWarnings $exe "$directory;$old") { throw 'Unexpected PATH warning.' }
+          & {
+            function latentcolor { throw 'Function should never run.' }
+            if (-not (Write-LatentcolorPathWarnings $exe)) { throw 'Missed a function.' }
+            Set-Alias -Name latentcolor -Value Get-Date -Scope Local
+            if (-not (Write-LatentcolorPathWarnings $exe)) { throw 'Missed an alias.' }
+          }
 
           # An existing entry may be unexpanded and come after an older CLI.
           $entry = '%LOCALAPPDATA%\Programs\latentcolor'
