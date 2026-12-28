@@ -40,6 +40,18 @@ mkdir "$work/old"
 printf '#!/bin/sh\nexit 99\n' > "$work/old/latentcolor"
 chmod +x "$work/old/latentcolor"
 
+check_empty_path() { # shell startup-file
+  env -i HOME="$home" "$1" -c '
+    set -eu
+    PATH=
+    . "$1"
+    [ "$PATH" = "$HOME/.local/bin" ] || exit 1
+    unset PATH
+    . "$1"
+    [ "$PATH" = "$HOME/.local/bin" ]
+  ' "$1" "$2" || fail "$2 mishandled empty or unset PATH"
+}
+
 check_shell() { # name startup-file flags
   shell=$(command -v "$1") || { echo "skip $1 (not installed)"; return; }
   home="$work/$1 home $2"; mkdir -p "$home"
@@ -54,6 +66,7 @@ check_shell() { # name startup-file flags
   done
   [ "$(grep -c '^# latentcolor:' "$home/$2")" = 1 ] || fail "$2 was not changed exactly once"
   grep -qx 'export KEEP=1' "$home/$2" || fail "$2 lost its last line"
+  check_empty_path "$shell" "$home/$2"
   # A fresh environment and one inherited from a parent both need the new CLI.
   for path in "$base" "$inherited" "$base:$work/old:$destination" "$destination:$base"; do
     found=$(env -i HOME="$home" PATH="$path" "$shell" "$3" 'command -v latentcolor' 2>/dev/null | tail -n 1)
@@ -71,14 +84,63 @@ check_shell bash .bash_profile -lc
 check_shell bash .bash_login -lc
 check_shell bash .profile -lc
 check_shell zsh .zshrc -ic
+check_shell zsh .zprofile -lc
 
-home="$work/clean"; mkdir -p "$home"
-run "$home" /bin/bash > "$work/clean.log"
-for flags in -lc -lic -ic; do
-  found=$(env -i HOME="$home" PATH="$base" bash "$flags" 'command -v latentcolor' 2>/dev/null | tail -n 1)
-  [ "$found" = "$home/.local/bin/latentcolor" ] || fail "clean bash $flags found $found"
+for name in bash zsh; do
+  shell=$(command -v "$name") || continue
+  home="$work/clean-$name"; mkdir -p "$home"
+  run "$home" "$shell" > "$work/clean.log"
+  for flags in -lc -lic -ic; do
+    env -i HOME="$home" PATH="$base" "$shell" "$flags" '
+      [ "$(command -v latentcolor)" = "$HOME/.local/bin/latentcolor" ] &&
+      [ "$(printf "%s\n" "$PATH" | tr : "\n" | grep -cxF "$HOME/.local/bin")" = 1 ]
+    ' >/dev/null 2>&1 || fail "clean $name $flags did not resolve the CLI exactly once"
+  done
+  echo "ok clean $name login and non-login"
 done
-echo 'ok clean bash login and non-login'
+
+if shell=$(command -v zsh); then
+  # Upgrade the original .zshrc-only installation from a shell that already finds it.
+  home="$work/zsh upgrade"; destination="$home/.local/bin"
+  mkdir -p "$destination"
+  cp "$work/old/latentcolor" "$destination/"
+  {
+    printf '\n# latentcolor: %s\n_latentcolor_bin="%s"\n' "$destination" "$destination"
+    cat <<'PROFILE'
+_latentcolor_path=":$PATH:"
+while [ "${_latentcolor_path#*":$_latentcolor_bin:"}" != "$_latentcolor_path" ]; do
+  _latentcolor_path="${_latentcolor_path%%":$_latentcolor_bin:"*}:${_latentcolor_path#*":$_latentcolor_bin:"}"
+done
+export PATH="$_latentcolor_bin${_latentcolor_path%:}"
+unset _latentcolor_path _latentcolor_bin
+export KEEP=1
+PROFILE
+  } > "$home/.zshrc"
+  upgrade() {
+    env -i HOME="$home" SHELL="$shell" PATH="$destination:$work/bin:$base" TMPDIR="$work" \
+      sh "$root/install.sh" "$@" > "$work/upgrade.log"
+  }
+  cp "$home/.zshrc" "$work/original"
+  upgrade --no-modify-path
+  cmp "$destination/latentcolor" "$work/release/latentcolor" || fail 'upgrade kept stale binary'
+  cmp "$home/.zshrc" "$work/original" && [ ! -e "$home/.zprofile" ] || fail 'upgrade ignored opt-out'
+  upgrade
+  check_empty_path "$shell" "$home/.zshrc"
+  check_empty_path "$shell" "$home/.zprofile"
+  grep -qx 'export KEEP=1' "$home/.zshrc" || fail 'upgrade lost user settings'
+  sed 's/^unset _latentcolor_path .*/unset _latentcolor_path/' "$work/original" > "$work/edited"
+  cp "$work/edited" "$home/.zshrc"
+  upgrade
+  cmp "$home/.zshrc" "$work/edited" || fail 'upgrade rewrote a hand-edited block'
+
+  home="$work/manual"; destination="$home/.local/bin"
+  mkdir -p "$destination"
+  printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"' > "$home/.zshrc"
+  cp "$home/.zshrc" "$work/manual-rc"
+  upgrade
+  cmp "$home/.zshrc" "$work/manual-rc" && [ ! -e "$home/.zprofile" ] || fail 'changed a working manual PATH'
+  echo 'ok zsh upgrade'
+fi
 
 if command -v fish >/dev/null; then
   home="$work/fish home"; mkdir -p "$home"
