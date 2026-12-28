@@ -8,74 +8,54 @@
 
 # latentcolor extensions
 
-[latentcolor](https://latentcolor.com) is a professional photo editor that runs locally in your browser. It offers a human-first UI alongside a full-featured programmatic interface for agents and scripts. 
-
-This repository distributes the `latentcolor` CLI and plugins for Codex, Claude Code, and Cursor. Together, they let you collaborate with your preferred coding agent to create photos you love.
-
-Currently everything is run locally on your computer (aside from any agents you choose to use). Future remote AI features will be optional, reserved for advanced workflows, and explicitly labeled. `latentcolor` does not collect or retain your image or usage data.
-
-Visit [latentcolor.com](https://latentcolor.com).
-
-
+[Latentcolor](https://latentcolor.com) is a professional photo editor that
+runs locally in your browser. This repository distributes the `latentcolor`
+CLI and the shared plugin for Codex, Claude Code, and Cursor.
 
 ## Quick start
 
-1. [Set up the Latentcolor plugin and CLI](#install) on the computer where you edit photos.
-2. Ask your agent to edit a local photo.
+1. [Install the CLI](#install) on the computer where you edit photos.
+2. [Add the plugin](https://latentcolor.com/docs/cli/installation/) to your agent.
+3. Ask your agent to edit a local photo.
 
-For example:
+> Open this photo in Latentcolor, lift the shadows, and warm the highlights
+> slightly. Leave it open so I can fine-tune it.
 
-> Make this photo look better with latentcolor.
-
-The CLI uses a private editor by default. To see each edit, ask the agent to open the photo in a visible Latentcolor workspace.
+The CLI uses a private editor by default. Ask for a visible workspace to
+review edits as your agent makes them.
 
 ## Install
 
-### Ask your agent to install the Latentcolor plugin
+Run the installer for your platform to install or update the CLI.
 
-Paste this into a local session with your preferred agent.
-
-```text
-Install the Latentcolor photo-editing plugin from
-https://github.com/dscruggs/latentcolor-extensions.
-
-If the Latentcolor CLI is missing, install it using the official
-installation guide in the repository.
-```
-
-### Install manually
-
-[Install the Latentcolor CLI](docs/install.md), then add the plugin from GitHub.
-
-- **Cursor.** In the desktop app, open **Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub**. Paste `https://github.com/dscruggs/latentcolor-extensions`, choose **User** scope, and install **latentcolor**. [Cursor plugin docs](https://cursor.com/docs/plugins#installing-plugins)
-- **Claude Code.** Run `/plugin marketplace add dscruggs/latentcolor-extensions`, then `/plugin install latentcolor@latentcolor` in a Claude Code session. [Claude Code plugin docs](https://code.claude.com/docs/en/discover-plugins#add-a-marketplace)
-- **Codex.** Run `codex plugin marketplace add dscruggs/latentcolor-extensions` in your terminal. In the ChatGPT desktop app, open **Plugins**, select the **latentcolor** marketplace, and install **latentcolor**. [Codex plugin docs](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli)
-
-## CLI
-
-Run `latentcolor skill show` to read the editing guide your agent uses.
-
-Editing commands communicate with a local browser session through an authenticated connection bound to `localhost`.
-
-The CLI reads images and writes exports at the paths you provide. The browser editor owns the document, edit history, rendering, and export.
-
-When an agent uses the CLI, the agent provider handles the prompt, file paths, and command output included in that agent's context under its own privacy settings.
+**macOS and Linux** ([review install.sh](install.sh))
 
 ```sh
-latentcolor open /absolute/path/photo.jpg --json
-latentcolor inspect --json
-latentcolor commands --json
-latentcolor export /absolute/path/result.png --json
+curl -LsSf https://raw.githubusercontent.com/dscruggs/latentcolor-extensions/main/install.sh | sh
 ```
 
-Use `inspect` and `commands` before applying an edit.
+**Windows PowerShell** ([review install.ps1](install.ps1))
+
+```powershell
+Invoke-RestMethod https://raw.githubusercontent.com/dscruggs/latentcolor-extensions/main/install.ps1 | Invoke-Expression
+```
+
+The installer checks the archive's SHA-256 checksum against `checksums.txt`
+from the same [release](https://github.com/dscruggs/latentcolor-extensions/releases)
+before unpacking it. Open a new terminal and run `latentcolor version --json`
+to verify the installation. The plugin requires CLI 0.4.0 or later.
 
 ## Documentation
 
-- [Installation](docs/install.md)
-- [Compatibility](docs/compatibility.md)
-- [Security](docs/security.md)
+- [Installation and plugin setup](https://latentcolor.com/docs/cli/installation/)
+- [CLI guides and command reference](https://latentcolor.com/docs/cli/)
+- [Privacy and GenAI](https://latentcolor.com/privacy#genai)
+
+Run `latentcolor guide` to read the editing guide your agent uses.
+Your agent provider handles prompts, file paths, images, and command output
+you share with the agent under its own privacy settings.
 
 ## License
 
-The installers, documentation, and plugin package are [MIT licensed](LICENSE). The `latentcolor` editor and CLI source are proprietary.
+The installers, documentation, and plugin package are [MIT licensed](LICENSE).
+The `latentcolor` editor and CLI source are proprietary.

@@ -5,9 +5,10 @@ description: Use when the user asks to edit, inspect, or export a local image or
 
 # Latentcolor
 
-At the start of each editing task, run `latentcolor skill show` and follow
-the returned guide.
+At the start of each editing task, run `latentcolor guide` and follow its
+instructions.
 
-If the CLI is missing, offer to install it. Install or update it only
-when the user asks, following the
-[official installation guide](https://github.com/dscruggs/latentcolor-extensions/blob/main/docs/install.md).
+If the CLI is missing or lacks the guide, explain that CLI 0.4.0 or later
+is required and offer to install or update it. Install or update only when
+the user explicitly asks, following the
+[installation guide](https://latentcolor.com/docs/cli/installation/).
