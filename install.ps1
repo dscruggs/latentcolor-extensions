@@ -42,6 +42,27 @@ function Add-UserPath([string]$Directory) {
   return $true
 }
 
+function Write-LatentcolorPathWarnings([string]$Installed, [string]$MachinePath) {
+  # Check the command the user would run, including aliases and functions.
+  $resolved = Get-Command latentcolor -ErrorAction SilentlyContinue
+  if ($resolved -isnot [System.Management.Automation.ApplicationInfo] -or $resolved.Path -ne $Installed) {
+    Write-Output "Use $Installed directly. The command latentcolor does not resolve to this installation."
+  }
+
+  # New sessions put the machine PATH ahead of the user PATH. Ask PowerShell
+  # to resolve that prefix using the same executable search rules.
+  if ([string]::IsNullOrWhiteSpace($MachinePath)) { return }
+  $savedPath = $env:Path
+  try {
+    $env:Path = $MachinePath
+    $first = Get-Command latentcolor -CommandType Application,ExternalScript -ErrorAction SilentlyContinue |
+      Select-Object -First 1
+  } finally { $env:Path = $savedPath }
+  if ($first -and $first.Path -ne $Installed) {
+    Write-Output "New terminals may find $($first.Path) on the system PATH first. Use $Installed directly or remove the older copy."
+  }
+}
+
 $arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'amd64' }
 if ([string]::IsNullOrWhiteSpace($Version)) {
   $resolvedVersion = (Invoke-RestMethod -Uri "https://github.com/$repo/releases/latest/download/version.txt").Trim()
@@ -76,9 +97,8 @@ try {
       Write-Output 'Restart any terminal or agent app that is already open.'
     }
     $env:Path = Get-UpdatedPath $env:Path $InstallDir
-  }
-  $resolved = Get-Command latentcolor -ErrorAction SilentlyContinue
-  if ($resolved.Path -ne $installed) {
-    Write-Output "Use $installed directly. The command latentcolor does not resolve to this installation."
+    Write-LatentcolorPathWarnings $installed ([Environment]::GetEnvironmentVariable('Path', 'Machine'))
+  } else {
+    Write-LatentcolorPathWarnings $installed
   }
 } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
