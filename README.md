@@ -37,7 +37,7 @@ curl -LsSf https://raw.githubusercontent.com/dscruggs/latentcolor-extensions/mai
 **Windows PowerShell** ([review install.ps1](install.ps1))
 
 ```powershell
-Invoke-RestMethod https://raw.githubusercontent.com/dscruggs/latentcolor-extensions/main/install.ps1 | Invoke-Expression
+Invoke-RestMethod 'https://raw.githubusercontent.com/dscruggs/latentcolor-extensions/main/install.ps1' | Invoke-Expression
 ```
 
 The installer checks the archive's SHA-256 checksum against `checksums.txt`
