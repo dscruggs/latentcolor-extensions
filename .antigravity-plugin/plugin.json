@@ -1,0 +1,22 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "latentcolor",
+  "displayName": "latentcolor",
+  "version": "0.1.6",
+  "description": "Latentcolor is a professional photo editor that runs locally in your browser. The plugin lets your agent use the Latentcolor CLI to open photos, apply the edits you describe, and export the result. Work in a private session or review and fine-tune edits together in your browser.",
+  "author": {
+    "name": "latentcolor"
+  },
+  "logo": "plugins/latentcolor/assets/logo.png",
+  "homepage": "https://latentcolor.com",
+  "repository": "https://github.com/dscruggs/latentcolor-extensions",
+  "license": "MIT",
+  "keywords": [
+    "photo-editing",
+    "photography",
+    "color-grading"
+  ],
+  "skills": [
+    "./plugins/latentcolor/skills"
+  ]
+}
