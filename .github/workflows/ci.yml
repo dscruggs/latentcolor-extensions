@@ -2,9 +2,10 @@ name: Extensions CI
 
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +55,12 @@ jobs:
         if: runner.os != 'Windows'
         run: sh scripts/test-install.sh
 
+      - name: Setup Node.js
+        if: runner.os == 'Windows'
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 26.5.0
+
       # Windows PowerShell is what a new Windows computer provides.
       - name: Install and read the saved PATH
         if: runner.os == 'Windows'
@@ -90,5 +97,14 @@ jobs:
           $expected = "$entry;$old;%USERPROFILE%\keep;C:\keep"
           if ((Read-UserPath) -ne $expected) { throw "Unexpected PATH: $(Read-UserPath)" }
           if ($key.GetValueKind('Path') -ne 'ExpandString') { throw 'PATH changed type.' }
-          latentcolor version --json
-          if ($LASTEXITCODE -ne 0) { throw 'latentcolor did not run.' }
+          $installed = latentcolor version --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$installed.ok -or !$installed.result.version) {
+            throw 'The installed CLI did not report a version.'
+          }
+          # A plugin change can precede publication of its required CLI.
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -and [version]$installed.result.version -lt [version]'0.4.0') {
+            Write-Host "Published CLI $($installed.result.version) predates the plugin. Skipping the guide check."
+          } else {
+            node scripts/check-distribution.mjs --cli (Get-Command latentcolor).Path
+            if ($LASTEXITCODE -ne 0) { throw 'The installed CLI failed the plugin check.' }
+          }
